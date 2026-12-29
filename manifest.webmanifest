@@ -1,0 +1,18 @@
+{
+  "name": "ATHLETIQ — Move well. Keep going.",
+  "short_name": "ATHLETIQ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151d",
+  "theme_color": "#10151d",
+  "description": "A calm, adaptive movement and fitness companion.",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
