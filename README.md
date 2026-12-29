@@ -15,9 +15,11 @@ ATHLETIQ is a mobile-first, installable movement and fitness companion, evolved 
 
 ## Publish with GitHub Pages
 1. Open repository Settings → Pages.
-2. Under Build and deployment, choose Deploy from a branch.
-3. Select `main` and `/ (root)`, then Save.
-4. Wait for GitHub Pages to publish the site. The URL appears in the Pages panel.
+2. Under Build and deployment, set Source to **GitHub Actions**.
+3. The included `.github/workflows/pages.yml` publishes the static site on pushes to `main`.
+4. After the first successful workflow, the Pages panel shows the live URL.
+
+GitHub Pages is not enabled on this repository yet, so the one-time Source setting still needs to be selected by the repository owner. No paid host or backend is required for the core app.
 
 ## Important technical boundaries
 - The coach is an offline rules-based helper, not a live generative AI model.
