@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const token = new URLSearchParams(location.search).get("t");
+let token = new URLSearchParams(location.search).get("t");
 const QUESTS = [
   ["Walk for 5 minutes","10 seated marches, twice"],["Dance to one song","Seated dance to one song"],
   ["Stretch your calves and arms","Seated shoulder rolls and arm stretches"],["Walk to fetch water or run an errand","Ankle circles and seated leg lifts"],
@@ -10,7 +10,16 @@ function run(job) { return async () => { $("msg").textContent = ""; try { await 
 async function show() {
   state = await rpc("get_team");
   $("team").hidden = !state; $("join").hidden = !!state;
-  if (!state) { $("jt").textContent = token ? "Join your team" : "Start a team"; $("tl").hidden = !!token; return; }
+  $("switch").hidden = !(state && token && token !== state.invite);
+  $("fallback").hidden = true;
+  if (!state) {
+    $("jt").textContent = token ? "Join your team" : "Start a team";
+    $("tl").hidden = !!token;
+    return;
+  }
+  if (token && token !== state.invite) {
+    $("msg").textContent = "You are already in a different team. Switch only if you want to leave it and join this invite.";
+  }
   $("name").textContent = state.name;
   $("bar").max = state.target; $("bar").value = state.total;
   $("count").textContent = `${state.total} of ${state.target} check-ins this week` + (state.total >= state.target ? ". Quest complete!" : "");
@@ -21,13 +30,27 @@ async function show() {
   $("members").replaceChildren(...state.members.map(m => {
     const li = Object.assign(document.createElement("li"), { textContent: m.nickname });
     if (state.is_owner && !m.me) { const b = Object.assign(document.createElement("button"), { textContent: "Remove", className: "alt" });
-      b.onclick = run(async () => { if (confirm("Remove this member?")) await rpc("remove_member", { target: m.id }); }); li.append(b); }
+      b.onclick = run(async () => { if (confirm("Remove this member and invalidate the current invite link?")) await rpc("remove_member", { target: m.id }); }); li.append(b); }
     return li; }));
 }
 $("go").onclick = run(async () => {
   const nick = $("nn").value;
   if (token) await rpc("join_team", { invite: token, nick });
   else await rpc("create_team", { team_name: $("tn").value, nick, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+});
+$("fallback").onclick = () => {
+  token = null;
+  history.replaceState({}, "", location.pathname);
+  $("jt").textContent = "Start a team";
+  $("tl").hidden = false;
+  $("fallback").hidden = true;
+  $("msg").textContent = "You can now create a new team.";
+};
+$("switch").onclick = run(async () => {
+  if (!confirm("Leave your current team and join the team from this invite?")) return;
+  const nick = state.members.find(m => m.me)?.nickname || "Member";
+  await rpc("leave_team");
+  await rpc("join_team", { invite: token, nick });
 });
 $("done").onclick = run(() => rpc("check_in"));
 $("share").onclick = () => { const link = `${location.origin}${location.pathname}?t=${state.invite}`; location.href = "https://wa.me/?text=" + encodeURIComponent("Join my movement team: " + link); };
