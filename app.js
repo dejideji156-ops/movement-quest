@@ -15,6 +15,7 @@ async function show() {
   if (!state) {
     $("jt").textContent = token ? "Join your team" : "Start a team";
     $("tl").hidden = !!token;
+    $("fallback").hidden = !token;
     return;
   }
   if (token && token !== state.invite) {
@@ -50,7 +51,8 @@ $("switch").onclick = run(async () => {
   if (!confirm("Leave your current team and join the team from this invite?")) return;
   const nick = state.members.find(m => m.me)?.nickname || "Member";
   await rpc("leave_team");
-  await rpc("join_team", { invite: token, nick });
+  try { await rpc("join_team", { invite: token, nick }); }
+  catch (e) { await show(); throw e; }
 });
 $("done").onclick = run(() => rpc("check_in"));
 $("share").onclick = () => { const link = `${location.origin}${location.pathname}?t=${state.invite}`; location.href = "https://wa.me/?text=" + encodeURIComponent("Join my movement team: " + link); };
