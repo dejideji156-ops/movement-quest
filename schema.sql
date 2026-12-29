@@ -44,6 +44,30 @@ create function check_in() returns void language sql security definer set search
   insert into checkins select m.user_id, (now() at time zone t.tz)::date from members m join teams t on t.id = m.team_id
   where m.user_id = auth.uid() on conflict do nothing $$;
 
+-- Switch teams in one transaction. Lock both team rows in a stable order so
+-- an invalid/expired invite never strands the member outside their current team.
+create function switch_team(invite uuid, nick text) returns void language plpgsql security definer set search_path = public as $
+declare old_team uuid; new_team uuid; heir uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in is required'; end if;
+  select team_id into old_team from members where user_id = auth.uid();
+  if old_team is null then raise exception 'You are not currently in a team'; end if;
+  select id into new_team from teams where teams.invite = switch_team.invite;
+  if new_team is null then raise exception 'This invite link is no longer valid'; end if;
+  if old_team = new_team then return; end if;
+  perform 1 from teams where id in (old_team, new_team) order by id for update;
+  -- Re-check after obtaining the locks in case the invite was rotated meanwhile.
+  if not exists (select 1 from teams where id = new_team and teams.invite = switch_team.invite) then
+    raise exception 'This invite link is no longer valid';
+  end if;
+  if (select count(*) from members where team_id = new_team) >= 8 then raise exception 'This team is full'; end if;
+  delete from members where user_id = auth.uid() and team_id = old_team;
+  insert into members(user_id, team_id, nickname) values (auth.uid(), new_team, trim(nick));
+  select user_id into heir from members where team_id = old_team order by joined_at limit 1;
+  if heir is null then delete from teams where id = old_team;
+  else update teams set owner = heir where id = old_team and owner = auth.uid(); end if;
+end $;
+
 -- Lock the team row before changing membership. This serializes a leave against joins
 -- and other leaves for the same team.
 create function leave_team() returns void language plpgsql security definer set search_path = public as $$
