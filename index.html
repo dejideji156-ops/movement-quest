@@ -3,10 +3,11 @@
 <section id="join" hidden><h2 id="jt">Start a team</h2>
 <label id="tl">Team name<input id="tn" maxlength="30"></label>
 <label>Your nickname<input id="nn" maxlength="20"></label>
-<button id="go">Start</button><p class="s">No account needed. Clearing your browser data loses your place in the team.</p></section>
+<button id="go">Start</button><button id="fallback" class="alt" hidden>Start a new team instead</button>
+<p class="s">No account needed. Clearing your browser data loses your place in the team.</p></section>
 <section id="team" hidden><h2 id="name"></h2><progress id="bar"></progress><p id="count"></p>
 <h3>Today’s quest: pick one</h3><ul id="quest"></ul><p class="s">Go at your own pace. Stop if you feel pain, dizziness or unusual breathlessness.</p>
 <button id="done">Done</button><h3>Team</h3><ul id="members"></ul>
-<button id="share">Share invite on WhatsApp</button><button id="reset" class="alt">Reset invite link</button>
+<button id="share">Share invite on WhatsApp</button><button id="switch" class="alt" hidden>Leave current team and join this invite</button><button id="reset" class="alt">Reset invite link</button>
 <button id="leave" class="alt">Leave team</button><button id="wipe" class="alt">Delete my data</button></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>
