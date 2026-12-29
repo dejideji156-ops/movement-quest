@@ -11,6 +11,7 @@ alter table checkins enable row level security;
 create function create_team(team_name text, nick text, tz text) returns void language plpgsql security definer set search_path = public as $$
 declare t uuid;
 begin
+  if auth.uid() is null then raise exception 'Sign in is required'; end if;
   perform now() at time zone tz;
   insert into teams(name, owner, tz) values (trim(team_name), auth.uid(), create_team.tz) returning id into t;
   insert into members(user_id, team_id, nickname) values (auth.uid(), t, trim(nick));
@@ -19,8 +20,12 @@ end $$;
 create function join_team(invite uuid, nick text) returns void language plpgsql security definer set search_path = public as $$
 declare t uuid;
 begin
+  if auth.uid() is null then raise exception 'Sign in is required'; end if;
   select id into t from teams where teams.invite = join_team.invite for update;
   if t is null then raise exception 'This invite link is no longer valid'; end if;
+  if exists (select 1 from members where user_id = auth.uid()) then
+    raise exception 'You are already in a team. Leave it before joining another.';
+  end if;
   if (select count(*) from members where team_id = t) >= 8 then raise exception 'This team is full'; end if;
   insert into members(user_id, team_id, nickname) values (auth.uid(), t, trim(nick));
 end $$;
@@ -39,18 +44,33 @@ create function check_in() returns void language sql security definer set search
   insert into checkins select m.user_id, (now() at time zone t.tz)::date from members m join teams t on t.id = m.team_id
   where m.user_id = auth.uid() on conflict do nothing $$;
 
+-- Lock the team row before changing membership. This serializes a leave against joins
+-- and other leaves for the same team.
 create function leave_team() returns void language plpgsql security definer set search_path = public as $$
 declare t uuid; heir uuid;
 begin
-  delete from members where user_id = auth.uid() returning team_id into t;
+  select team_id into t from members where user_id = auth.uid();
+  if t is null then return; end if;
+  perform 1 from teams where id = t for update;
+  delete from members where user_id = auth.uid();
   select user_id into heir from members where team_id = t order by joined_at limit 1;
   if heir is null then delete from teams where id = t;
   else update teams set owner = heir where id = t and owner = auth.uid(); end if;
 end $$;
 
-create function remove_member(target uuid) returns void language sql security definer set search_path = public as $$
-  delete from members where user_id = target and target <> auth.uid()
-  and team_id in (select id from teams where owner = auth.uid()) $$;
+-- Removing a member also rotates the invite, preventing the removed member's old
+-- invite URL from being used to re-enter.
+create function remove_member(target uuid) returns void language plpgsql security definer set search_path = public as $$
+declare t uuid;
+begin
+  select team_id into t from members
+  where user_id = target and target <> auth.uid()
+    and team_id in (select id from teams where owner = auth.uid());
+  if t is null then return; end if;
+  perform 1 from teams where id = t for update;
+  delete from members where user_id = target and team_id = t;
+  if found then update teams set invite = gen_random_uuid() where id = t; end if;
+end $$;
 
 create function reset_link() returns void language sql security definer set search_path = public as $$
   update teams set invite = gen_random_uuid() where owner = auth.uid() $$;
