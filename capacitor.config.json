@@ -1,0 +1,8 @@
+{
+  "appId": "com.athletiq.app",
+  "appName": "ATHLETIQ",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
