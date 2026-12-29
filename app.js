@@ -50,9 +50,7 @@ $("fallback").onclick = () => {
 $("switch").onclick = run(async () => {
   if (!confirm("Leave your current team and join the team from this invite?")) return;
   const nick = state.members.find(m => m.me)?.nickname || "Member";
-  await rpc("leave_team");
-  try { await rpc("join_team", { invite: token, nick }); }
-  catch (e) { await show(); throw e; }
+  await rpc("switch_team", { invite: token, nick });
 });
 $("done").onclick = run(() => rpc("check_in"));
 $("share").onclick = () => { const link = `${location.origin}${location.pathname}?t=${state.invite}`; location.href = "https://wa.me/?text=" + encodeURIComponent("Join my movement team: " + link); };
