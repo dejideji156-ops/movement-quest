@@ -33,3 +33,10 @@ ATHLETIQ focuses on general movement, skill, enjoyment and consistency. It does 
 
 ## Local development
 Open `index.html` in a browser for basic use. For PWA/service-worker testing, serve the folder from localhost or GitHub Pages (service workers require a secure context).
+
+
+## Android APK build
+The repository includes a GitHub Actions workflow at `.github/workflows/android-apk.yml`. A push to `main` builds a debug APK using Capacitor and uploads it as the `ATHLETIQ-debug-apk` artifact. Open Actions → Build ATHLETIQ Android APK → latest run → Artifacts to download it. This is a debug APK for testing, not a Play Store-signed release.
+
+## Steps leaderboard
+The Steps screen supports nickname-based daily step check-ins and a rolling seven-day ranking. This first version stores entries only on the current device; it is not a shared online leaderboard and does not automatically read Health Connect/Samsung Health. A shared leaderboard and automatic step import require a backend, account/consent flow and native Health Connect integration. The board has no step target or streak rewards.
