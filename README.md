@@ -22,7 +22,7 @@
 7. Verify the CAPTCHA and limits in a disposable project before launch. Test repeated sign-in, team creation, and invite attempts; confirm requests are rejected server-side.
 
 ## Database changes in this version
-- A member opening a different team's invite is explicitly offered a switch; joining is rejected until they leave the current team.
+- A member opening a different team's invite is explicitly offered a switch. The `switch_team()` RPC performs the switch atomically, so an expired/full invite does not first remove them from their current team; ordinary `join_team()` rejects users who already belong to a team.
 - Invalid invite links now offer a path to start a new team.
 - Removing a member rotates the team's invite token.
 - `leave_team()` locks the team row before changing membership to serialize it against joins and other leaves.
