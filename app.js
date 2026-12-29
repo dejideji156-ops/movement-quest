@@ -36,7 +36,7 @@ function save(){localStorage.setItem(STORE,JSON.stringify(data))}
 function notify(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2300)}
 function nav(name){document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("active",x.id==="screen-"+name));document.querySelectorAll("[data-nav]").forEach(x=>x.classList.toggle("active",x.dataset.nav===name));if(name==="plan")renderPlan();if(name==="library")renderLibrary();if(name==="progress")renderProgress();if(name==="home")renderHome();if(name==="setup"){}window.scrollTo({top:0,behavior:"smooth"})}
 function profile(){return data.profile||{level:"beginner",place:"home",equipment:"none",days:3,duration:20,activity:"mixed"}}
-function planDays(){const p=profile();return PLANS[p.level][p.days]||PLANS.beginner[3]}
+function planDays(){const p=profile();const base=PLANS[p.level][p.days]||PLANS.beginner[2];const max=p.duration<=10?3:p.duration<=20?4:5;const safeMax=p.activity==="high"?Math.min(max,4):max;return base.map(d=>[d[0],d[1],d[2].slice(0,safeMax)])}
 function dayLabel(d){return new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}
 function greeting(){const h=new Date().getHours();return h<12?"Good morning.":h<17?"Good afternoon.":"Good evening."}
 function weekSessions(){const start=dateOffset(todayISO(),-((new Date().getDay()+6)%7));return data.sessions.filter(s=>s.date>=start&&s.date<=dateOffset(start,6))}
